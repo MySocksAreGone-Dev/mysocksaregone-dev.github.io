@@ -1,0 +1,15 @@
+{
+  "name": "stormgames",
+  "version": "1.0.0",
+  "private": true,
+  "description": "StormGames - a static browser gaming portal for GitHub Pages",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "validate": "node scripts/validate-games.js",
+    "build": "node scripts/generate-pages.js",
+    "build:ci": "node scripts/generate-pages.js --check-embeds",
+    "dev": "node scripts/dev-server.js",
+    "start": "node scripts/dev-server.js",
+    "test": "node scripts/smoke-test.js"
+  }
+}

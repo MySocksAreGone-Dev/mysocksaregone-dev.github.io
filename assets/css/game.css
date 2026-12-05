@@ -1,0 +1,76 @@
+/* Game pages */
+.game-main { padding: 12px var(--pad) 8px; max-width: 1500px; margin: 0 auto; outline: 0; }
+
+.crumbs ol { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 12.5px; color: var(--muted); }
+.crumbs li + li::before { content: "/"; margin-right: 6px; opacity: 0.5; }
+.crumbs a:hover { color: var(--text); }
+.crumbs li[aria-current] { color: var(--text); }
+
+.game-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 10px; }
+.game-head h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.015em; }
+.fav-btn--lg { height: 30px; padding: 0 10px; font-size: 13px; }
+.fav-btn--lg .ic { width: 16px; height: 16px; }
+
+/* Stage: optional ad columns on both sides of the player */
+.stage { display: flex; align-items: flex-start; justify-content: center; gap: 16px; }
+.stage-center { flex: 1 1 0; min-width: 0; }
+.ad { display: none; }
+.ad-slot--placeholder { place-items: center; border: 1px dashed var(--line); color: var(--muted); font-size: 12px; }
+@media (min-width: 1200px) {
+  .ad-side { display: block; flex: none; position: sticky; top: calc(var(--header-h) + 12px); }
+  .ad-side.ad-slot--placeholder { display: grid; height: 600px; }
+}
+@media (max-width: 1199px) {
+  .ad-below { display: block; margin: 14px auto 0; max-width: 100%; overflow: hidden; text-align: center; }
+  .ad-below.ad-slot--placeholder { display: grid; min-height: 100px; }
+}
+
+/* Player: as large as fits the window, keeping the game's aspect ratio */
+.player-wrap { width: min(100%, calc((100vh - 290px) * var(--ar, 1.7778))); min-width: min(100%, 320px); margin: 0 auto; }
+.player { position: relative; width: 100%; aspect-ratio: var(--ar, 1.7778); background: #000; border-radius: var(--radius) var(--radius) 0 0; overflow: hidden; }
+.player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+.player .noscript { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; text-align: center; }
+
+.player-status { position: absolute; inset: 0; display: none; place-items: center; background: #0a0d14; text-align: center; padding: 16px; }
+.player[data-state="loading"] .player-status, .player[data-state="error"] .player-status { display: grid; }
+.player[data-state="loading"] .player-error, .player[data-state="error"] .loader { display: none; }
+
+.loader { display: grid; justify-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
+.loader-ring { position: relative; width: 76px; height: 76px; }
+.loader .ring { position: absolute; inset: 0; width: 100%; height: 100%; animation: spin 1s linear infinite; }
+.loader-bolt { position: absolute; left: 20px; top: 20px; width: 36px; height: 36px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.player-error { max-width: 420px; }
+.player-error h2 { font-size: 17px; margin-bottom: 6px; }
+.player-error p { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.player-error .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+.open-link { display: inline-flex; align-items: center; height: 34px; padding: 0 13px; border: 1px solid var(--line); border-radius: var(--radius); font-size: 13.5px; font-weight: 600; background: var(--surface-2); }
+.open-link:hover { background: #2a3045; }
+.open-link.bar-link { height: auto; padding: 0; border: 0; background: none; font-weight: 500; font-size: 13px; color: var(--muted); }
+.open-link.bar-link:hover { color: var(--text); text-decoration: underline; }
+
+.player-bar { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--surface); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); }
+.player-bar .spacer { flex: 1; }
+.player-bar .btn { height: 30px; font-size: 13px; }
+
+/* Fullscreen: only the player is shown */
+.player:fullscreen { width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; }
+.player:-webkit-full-screen { width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; }
+.player.is-pseudo-fs { position: fixed; inset: 0; z-index: 200; width: 100%; height: 100dvh; aspect-ratio: auto; border-radius: 0; }
+.pfs-exit { display: none; position: absolute; top: 10px; right: 10px; z-index: 3; }
+.player.is-pseudo-fs .pfs-exit { display: inline-flex; }
+
+/* Below the player */
+.below { width: min(100%, 1100px); margin: 0 auto; }
+.info { display: grid; gap: 18px 40px; margin: 22px 0; }
+@media (min-width: 900px) { .info { grid-template-columns: 3fr 2fr; } }
+.info h2, .related h2 { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 6px; }
+.info p { color: #c3c8d8; font-size: 14.5px; line-height: 1.6; white-space: pre-line; max-width: 70ch; }
+.related { margin-bottom: 20px; }
+.related h2 { margin-bottom: 10px; }
+
+@media (max-width: 639px) {
+  .game-head h1 { font-size: 19px; }
+  .player-bar .btn span[data-role="fs-label"] { display: none; }
+}

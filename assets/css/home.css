@@ -1,0 +1,26 @@
+/* Home page, list views and the 404 page */
+.row { margin-bottom: 26px; }
+.row-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+.row-head h2 { font-size: 18px; font-weight: 800; letter-spacing: -0.015em; }
+.more { font-size: 13px; font-weight: 600; color: var(--blue-soft); }
+.more:hover { color: #fff; }
+
+.list-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 16px; }
+.list-head h1 { font-size: 21px; font-weight: 800; letter-spacing: -0.015em; }
+.count { font-size: 13px; color: var(--muted); }
+.toolbar { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.sort select {
+  height: 34px; padding: 0 28px 0 10px; background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: var(--radius); font-size: 13.5px; font-weight: 600;
+}
+
+/* 404 */
+body.plain .header { padding-left: var(--pad); }
+.notfound { text-align: center; padding-top: 96px; }
+.notfound h1 { margin: 16px 0 6px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+.notfound p { margin-bottom: 20px; color: var(--muted); }
+
+@media (max-width: 639px) {
+  .list-head h1 { font-size: 19px; }
+  .toolbar { width: 100%; margin-left: 0; }
+}

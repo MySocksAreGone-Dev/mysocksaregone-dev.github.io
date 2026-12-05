@@ -1,0 +1,35 @@
+{
+  "name": "StormGames",
+  "domain": "stormgames.net",
+  "tagline": "Free online browser games",
+  "description": "Play free HTML5 games instantly in your browser. No downloads, no sign-up.",
+  "themeColor": "#0c0f16",
+  "analytics": {
+    "cloudflareToken": ""
+  },
+  "ads": {
+    "enabled": false,
+    "preview": false,
+    "left": {
+      "enabled": true,
+      "width": 160,
+      "html": ""
+    },
+    "right": {
+      "enabled": true,
+      "width": 160,
+      "html": ""
+    },
+    "below": {
+      "enabled": true,
+      "html": ""
+    }
+  },
+  "csp": {
+    "extraScriptSrc": [],
+    "extraStyleSrc": [],
+    "extraImgSrc": [],
+    "extraFrameSrc": [],
+    "extraConnectSrc": []
+  }
+}

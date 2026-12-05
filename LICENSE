@@ -1,0 +1,41 @@
+StormGames - View-Only License
+
+Copyright (c) 2026 StormGames. All rights reserved.
+
+1. WHAT YOU MAY DO
+   You may view and read the source code in this repository. That is the only
+   permission this license gives you.
+
+2. WHAT YOU MAY NOT DO
+   Without prior written permission from the copyright holder, you may not:
+   - copy, reproduce or download the code, in whole or in part, other than the
+     temporary copies a web browser or Git client makes to let you view it;
+   - modify, adapt, translate or create derivative works of the code;
+   - publish, host, distribute, sublicense, sell or rent the code or any work
+     based on it;
+   - use the code, its design, its name, its logo or its branding to run,
+     build or promote any website, app or service;
+   - use the code to train or fine-tune machine learning models.
+
+3. THIRD-PARTY CONTENT
+   Games, images, fonts and other material added to this project by others
+   (for example files in the "games/" folder or game thumbnails) belong to
+   their respective owners and are not covered by this license. They remain
+   under their own terms.
+
+4. NO TRANSFER OF RIGHTS
+   No ownership, patent right or trademark right is granted. All rights not
+   expressly granted here are reserved by the copyright holder.
+
+5. NO WARRANTY
+   THE CODE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
+   COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING
+   FROM, OUT OF OR IN CONNECTION WITH THE CODE OR ITS USE.
+
+6. TERMINATION
+   Any use of the code that goes beyond viewing automatically ends the
+   permission in section 1.
+
+For permission requests, contact the repository owner through GitHub.

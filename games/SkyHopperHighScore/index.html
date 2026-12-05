@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Sky Hopper</title>
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #12122a;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: system-ui, sans-serif;
+  }
+  canvas {
+    max-width: 100vw;
+    max-height: 100vh;
+    aspect-ratio: 16 / 9;
+    width: 100%;
+    height: auto;
+    background: #87ceeb;
+    touch-action: none;
+    image-rendering: auto;
+  }
+</style>
+</head>
+<body>
+<canvas id="game" width="800" height="450"></canvas>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------- Setup ----------
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const W = 800, H = 450;
+
+  // Physics constants (fixed timestep = deterministic, framerate independent)
+  const STEP = 1000 / 60;
+  const GRAVITY = 0.6;
+  const JUMP_SPEED = 13;
+  const MAX_FALL = 14;
+  const MAX_SPEED = 5;
+  const ACCEL_GROUND = 0.7;
+  const ACCEL_AIR = 0.45;
+  const FRICTION = 0.8;
+  const COYOTE_FRAMES = 6;
+  const BUFFER_FRAMES = 6;
+
+  const HS_KEY = "skyHopperHighScore";
+
+  // ---------- High score storage (safe) ----------
+  function loadHighScore() {
+    try {
+      const raw = localStorage.getItem(HS_KEY);
+      const n = Number(raw);
+      return Number.isFinite(n) && n >= 0 && n < 1e9 ? Math.floor(n) : 0;
+    } catch (e) { return 0; }
+  }
+  function saveHighScore(v) {
+    try { localStorage.setItem(HS_KEY, String(v)); } catch (e) { /* storage unavailable */ }
+  }
+
+  // ---------- State ----------
+  let state = "start"; // start | play | paused | over
+  let highScore = loadHighScore();
+  let newBest = false;
+  let overAt = 0;
+
+  let p, platforms, spikes, coins, particles;
+  let camX, lastX, lastY, platCount, maxX, coinCount, score;
+  let coyote, jumpBuf, tick;
+
+  const keys = { left: false, right: false, jump: false };
+  let touchL = false, touchR = false, touchJump = false;
+
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  function resetGame() {
+    p = { x: 100, y: 340 - 34, w: 26, h: 34, vx: 0, vy: 0, onGround: false, face: 1 };
+    platforms = [{ x: -300, y: 340, w: 800, h: 1000 }];
+    spikes = [];
+    coins = [];
+    particles = [];
+    camX = 0;
+    lastX = 500;
+    lastY = 340;
+    platCount = 0;
+    maxX = p.x;
+    coinCount = 0;
+    score = 0;
+    coyote = 0;
+    jumpBuf = 0;
+    tick = 0;
+    newBest = false;
+    generate();
+  }
+
+  // ---------- Level generation (always jumpable) ----------
+  function generate() {
+    while (lastX < camX + W + 300) {
+      const level = Math.min(1, maxX / 8000);
+      const gap = rnd(45, 70 + 50 * level);            // max 120px, jump covers ~180px
+      const w = rnd(Math.max(100, 220 - 110 * level), 290 - 100 * level);
+      const y = clamp(lastY + rnd(-60, 60), 200, 400); // rise max 60px, jump height ~140px
+      const x = lastX + gap;
+
+      platforms.push({ x, y, w, h: 1000 });
+      platCount++;
+
+      // Spikes only on wide platforms, never near the edges
+      if (platCount > 2 && w >= 170 && Math.random() < 0.15 + 0.3 * level) {
+        const sw = Math.random() < 0.5 ? 28 : 42;
+        spikes.push({ x: x + rnd(60, w - 60 - sw), y, w: sw, h: 18 });
+      }
+
+      // Coins
+      if (Math.random() < 0.75) {
+        const n = 1 + Math.floor(Math.random() * 3);
+        const startX = x + w / 2 - ((n - 1) * 34) / 2;
+        for (let i = 0; i < n; i++) {
+          coins.push({ x: startX + i * 34, y: y - 55, taken: false });
+        }
+      }
+
+      lastX = x + w;
+      lastY = y;
+    }
+    // Cull things far behind the camera
+    const cut = camX - 150;
+    platforms = platforms.filter(o => o.x + o.w > cut);
+    spikes = spikes.filter(o => o.x + o.w > cut);
+    coins = coins.filter(o => o.x > cut && !o.taken);
+  }
+
+  // ---------- Helpers ----------
+  function overlap(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+  function burst(x, y, color, n) {
+    for (let i = 0; i < n; i++) {
+      particles.push({ x, y, vx: rnd(-2, 2), vy: rnd(-3, 0.5), life: rnd(15, 30), color });
+    }
+  }
+
+  // ---------- Game flow ----------
+  function startGame() {
+    resetGame();
+    state = "play";
+  }
+  function gameOver() {
+    state = "over";
+    overAt = performance.now();
+    if (score > highScore) {
+      highScore = score;
+      newBest = true;
+      saveHighScore(highScore);
+    }
+    burst(p.x + p.w / 2, Math.min(p.y, H - 10), "#ff5a5a", 24);
+  }
+  function pressJump() { jumpBuf = BUFFER_FRAMES; }
+
+  // ---------- Update (fixed step) ----------
+  function update() {
+    tick++;
+
+    // Particles keep animating
+    for (const q of particles) { q.x += q.vx; q.y += q.vy; q.vy += 0.15; q.life--; }
+    particles = particles.filter(q => q.life > 0);
+
+    if (state !== "play") return;
+
+    const left = keys.left || touchL;
+    const right = keys.right || touchR;
+    const jumpHeld = keys.jump || touchJump;
+    const dir = (left ? -1 : 0) + (right ? 1 : 0);
+
+    // Horizontal movement
+    const acc = p.onGround ? ACCEL_GROUND : ACCEL_AIR;
+    if (dir !== 0) {
+      p.vx += dir * acc;
+      p.face = dir;
+    } else {
+      p.vx *= FRICTION;
+      if (Math.abs(p.vx) < 0.05) p.vx = 0;
+    }
+    p.vx = clamp(p.vx, -MAX_SPEED, MAX_SPEED);
+
+    // Jump with coyote time + input buffer
+    coyote = p.onGround ? COYOTE_FRAMES : coyote - 1;
+    jumpBuf--;
+    if (jumpBuf > 0 && coyote > 0) {
+      p.vy = -JUMP_SPEED;
+      p.onGround = false;
+      coyote = 0;
+      jumpBuf = 0;
+      burst(p.x + p.w / 2, p.y + p.h, "#ffffff", 6);
+    }
+    // Variable jump height
+    if (!jumpHeld && p.vy < -4) p.vy = -4;
+
+    p.vy = Math.min(p.vy + GRAVITY, MAX_FALL);
+
+    // Move X, resolve
+    p.x += p.vx;
+    if (p.x < camX) { p.x = camX; p.vx = 0; } // can't walk back off-screen
+    for (const pl of platforms) {
+      if (overlap(p, pl)) {
+        if (p.vx > 0) p.x = pl.x - p.w;
+        else if (p.vx < 0) p.x = pl.x + pl.w;
+        p.vx = 0;
+      }
+    }
+
+    // Move Y, resolve
+    p.y += p.vy;
+    const wasGround = p.onGround;
+    p.onGround = false;
+    for (const pl of platforms) {
+      if (overlap(p, pl)) {
+        if (p.vy > 0) {
+          p.y = pl.y - p.h;
+          p.onGround = true;
+          if (!wasGround && p.vy > 6) burst(p.x + p.w / 2, p.y + p.h, "#d9c28f", 5);
+        } else if (p.vy < 0) {
+          p.y = pl.y + pl.h;
+        }
+        p.vy = 0;
+      }
+    }
+
+    // Camera only moves forward
+    camX = Math.max(camX, p.x - 280);
+    maxX = Math.max(maxX, p.x);
+
+    // Hazards (slightly forgiving hitboxes)
+    const hit = { x: p.x + 4, y: p.y + 4, w: p.w - 8, h: p.h - 4 };
+    for (const s of spikes) {
+      if (overlap(hit, { x: s.x + 3, y: s.y - s.h + 4, w: s.w - 6, h: s.h - 4 })) {
+        gameOver();
+        return;
+      }
+    }
+
+    // Coins
+    const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+    for (const c of coins) {
+      if (!c.taken && Math.hypot(c.x - cx, c.y - cy) < 24) {
+        c.taken = true;
+        coinCount++;
+        burst(c.x, c.y, "#ffd93b", 8);
+      }
+    }
+
+    // Score = distance + coin bonus
+    score = Math.floor((maxX - 100) / 10) + coinCount * 10;
+
+    // Fell into the void
+    if (p.y > H + 60) {
+      gameOver();
+      return;
+    }
+
+    generate();
+  }
+
+  // ---------- Rendering ----------
+  function drawBackground() {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#5aa9e6");
+    g.addColorStop(1, "#c9e9ff");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // Parallax hills
+    const layers = [
+      { speed: 0.15, color: "#9ccfa0", base: 330, amp: 40, freq: 0.006 },
+      { speed: 0.3,  color: "#6fb57a", base: 370, amp: 30, freq: 0.01 }
+    ];
+    for (const L of layers) {
+      ctx.fillStyle = L.color;
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 10) {
+        const wx = x + camX * L.speed;
+        ctx.lineTo(x, L.base + Math.sin(wx * L.freq) * L.amp);
+      }
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  function drawWorld() {
+    ctx.save();
+    ctx.translate(-Math.round(camX), 0);
+
+    // Platforms
+    for (const pl of platforms) {
+      if (pl.x > camX + W || pl.x + pl.w < camX) continue;
+      ctx.fillStyle = "#8b5e3c";
+      ctx.fillRect(pl.x, pl.y, pl.w, H - pl.y + 10);
+      ctx.fillStyle = "#4caf50";
+      ctx.fillRect(pl.x, pl.y, pl.w, 10);
+      ctx.fillStyle = "#3b8f3f";
+      ctx.fillRect(pl.x, pl.y + 10, pl.w, 3);
+    }
+
+    // Spikes
+    ctx.fillStyle = "#cfd8dc";
+    ctx.strokeStyle = "#607d8b";
+    ctx.lineWidth = 2;
+    for (const s of spikes) {
+      const n = Math.max(1, Math.round(s.w / 14));
+      const tw = s.w / n;
+      for (let i = 0; i < n; i++) {
+        ctx.beginPath();
+        ctx.moveTo(s.x + i * tw, s.y);
+        ctx.lineTo(s.x + i * tw + tw / 2, s.y - s.h);
+        ctx.lineTo(s.x + (i + 1) * tw, s.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // Coins (spinning)
+    for (const c of coins) {
+      if (c.taken) continue;
+      const squash = Math.abs(Math.cos((tick + c.x) * 0.06));
+      ctx.fillStyle = "#ffd93b";
+      ctx.strokeStyle = "#c79a00";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, 9 * Math.max(0.25, squash), 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Player
+    if (state !== "over") {
+      const squashY = p.onGround ? 1 : 1 + clamp(Math.abs(p.vy) * 0.015, 0, 0.2);
+      const h = p.h * squashY, w = p.w / squashY;
+      const px = p.x + (p.w - w) / 2, py = p.y + p.h - h;
+      ctx.fillStyle = "#ff6b6b";
+      ctx.beginPath();
+      ctx.roundRect(px, py, w, h, 7);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      const ex = p.face > 0 ? px + w * 0.55 : px + w * 0.15;
+      ctx.fillRect(ex, py + 8, 7, 8);
+      ctx.fillRect(ex + 9 * 0.8, py + 8, 7, 8);
+      ctx.fillStyle = "#222";
+      const pupil = p.face > 0 ? 3 : 0;
+      ctx.fillRect(ex + pupil, py + 11, 4, 4);
+      ctx.fillRect(ex + 9 * 0.8 + pupil, py + 11, 4, 4);
+    }
+
+    // Particles
+    for (const q of particles) {
+      ctx.globalAlpha = clamp(q.life / 30, 0, 1);
+      ctx.fillStyle = q.color;
+      ctx.fillRect(q.x, q.y, 4, 4);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+
+  function centerText(text, y, size, color, weight) {
+    ctx.font = `${weight || "bold"} ${size}px system-ui, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.fillStyle = color || "#fff";
+    ctx.fillText(text, W / 2, y);
+  }
+
+  function drawOverlay(title, lines) {
+    ctx.fillStyle = "rgba(10, 10, 40, 0.6)";
+    ctx.fillRect(0, 0, W, H);
+    centerText(title, 150, 52, "#ffd93b");
+    lines.forEach((l, i) => centerText(l.text, 205 + i * 34, l.size || 22, l.color || "#fff", l.weight));
+  }
+
+  function drawHUD() {
+    ctx.textAlign = "left";
+    ctx.font = "bold 22px system-ui, sans-serif";
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.fillRect(10, 10, 210, 66);
+    ctx.fillStyle = "#fff";
+    ctx.fillText("Score: " + score, 20, 36);
+    ctx.fillStyle = "#ffd93b";
+    ctx.fillText("Best: " + Math.max(highScore, state === "play" ? score : 0), 20, 64);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#fff";
+    ctx.fillText("Coins: " + coinCount, W - 16, 34);
+  }
+
+  function render() {
+    drawBackground();
+    drawWorld();
+
+    if (state === "start") {
+      drawOverlay("SKY HOPPER", [
+        { text: "Run, jump and grab coins. Don't fall or hit spikes!" },
+        { text: "Arrows / WASD to move  •  Space / W / Up to jump  •  P to pause", size: 17 },
+        { text: "Touch: left side = move, right side = jump", size: 17 },
+        { text: "Best: " + highScore, color: "#ffd93b" },
+        { text: "Press SPACE or tap to start", size: 24, color: "#9fffa8" }
+      ]);
+    } else {
+      drawHUD();
+      if (state === "paused") {
+        drawOverlay("PAUSED", [{ text: "Press P or tap to resume", size: 24 }]);
+      } else if (state === "over") {
+        drawOverlay("GAME OVER", [
+          { text: "Score: " + score, size: 30 },
+          { text: newBest ? "NEW HIGH SCORE!" : "Best: " + highScore, color: "#ffd93b", size: 26 },
+          { text: "Press SPACE / ENTER or tap to retry", size: 22, color: "#9fffa8" }
+        ]);
+      }
+    }
+  }
+
+  // ---------- Main loop ----------
+  let last = performance.now(), acc = 0;
+  function frame(now) {
+    // Clamp delta so tab-switching can't cause a huge catch-up
+    acc += Math.min(now - last, 100);
+    last = now;
+    while (acc >= STEP) { update(); acc -= STEP; }
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- Input ----------
+  function actionButton() {
+    if (state === "start") startGame();
+    else if (state === "over" && performance.now() - overAt > 500) startGame();
+    else if (state === "paused") state = "play";
+  }
+  function togglePause() {
+    if (state === "play") state = "paused";
+    else if (state === "paused") state = "play";
+  }
+
+  window.addEventListener("keydown", (e) => {
+    const k = e.key;
+    const isJump = k === " " || k === "ArrowUp" || k === "w" || k === "W";
+    if (isJump || k.startsWith("Arrow")) e.preventDefault();
+
+    if (k === "ArrowLeft" || k === "a" || k === "A") keys.left = true;
+    else if (k === "ArrowRight" || k === "d" || k === "D") keys.right = true;
+    else if (k === "p" || k === "P" || k === "Escape") { if (!e.repeat) togglePause(); }
+
+    if (isJump) {
+      if (!e.repeat) {
+        if (state === "play") pressJump();
+        else actionButton();
+      }
+      keys.jump = true;
+    } else if (k === "Enter" && !e.repeat) {
+      actionButton();
+    }
+  });
+  window.addEventListener("keyup", (e) => {
+    const k = e.key;
+    if (k === "ArrowLeft" || k === "a" || k === "A") keys.left = false;
+    if (k === "ArrowRight" || k === "d" || k === "D") keys.right = false;
+    if (k === " " || k === "ArrowUp" || k === "w" || k === "W") keys.jump = false;
+  });
+
+  // Auto-pause + clear stuck keys when focus is lost
+  function releaseAll() {
+    keys.left = keys.right = keys.jump = false;
+    touchL = touchR = touchJump = false;
+  }
+  window.addEventListener("blur", () => { releaseAll(); if (state === "play") state = "paused"; });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { releaseAll(); if (state === "play") state = "paused"; }
+  });
+
+  // Touch controls
+  function updateTouches(e) {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    let l = false, r = false, j = false;
+    for (const t of e.touches) {
+      const x = (t.clientX - rect.left) / rect.width;
+      if (x < 0.25) l = true;
+      else if (x < 0.5) r = true;
+      else j = true;
+    }
+    if (j && !touchJump && state === "play") pressJump();
+    touchL = l; touchR = r; touchJump = j;
+  }
+  canvas.addEventListener("touchstart", (e) => {
+    if (state !== "play") { e.preventDefault(); actionButton(); return; }
+    updateTouches(e);
+  }, { passive: false });
+  canvas.addEventListener("touchmove", updateTouches, { passive: false });
+  canvas.addEventListener("touchend", updateTouches, { passive: false });
+  canvas.addEventListener("touchcancel", updateTouches, { passive: false });
+
+  // Mouse click to start/retry/resume
+  canvas.addEventListener("mousedown", () => { if (state !== "play") actionButton(); });
+
+  // ---------- Go ----------
+  resetGame();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -10,9 +10,7 @@
     "Platformer",
     "Other"
   ],
-  "games": []
-}
-{
+  "games": [{
      "id": "skyHopperHighScore",
      "name": "Sky Hopper",
      "description": "Run, jump and grab coins across endless floating platforms. Dodge the spikes, and don't fall!",
@@ -24,4 +22,6 @@
      "enabled": true,
      "trending": false,
      "popularity": 60
-   }
+   }]
+}
+

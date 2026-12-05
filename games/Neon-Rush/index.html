@@ -1,1 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080b18">
+  <title>NEON RUSH</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game"></div>
 
+  <div id="menu" class="screen">
+    <div class="brand">NEON<span>RUSH</span></div>
+    <p class="tagline">OWN THE NIGHT. RULE THE ROAD.</p>
+    <div class="menu-panel">
+      <div class="eyebrow">FUTURE STREET RACING</div>
+      <h1 id="menu-title">READY TO<br><span>RACE?</span></h1>
+      <p class="menu-copy">Hit the neon streets. Build your reputation. Become the champion.</p>
+      <div class="menu-actions">
+        <button id="quick-race" class="primary">QUICK RACE <span>→</span></button>
+        <button id="career">CAREER RACE</button>
+        <button id="garage">GARAGE</button>
+      </div>
+      <div class="menu-foot"><span id="credits-label">CREDITS: 1,500</span><span>VERSION 1.0</span></div>
+    </div>
+    <div class="menu-bottom">WASD / ARROWS TO DRIVE &nbsp; • &nbsp; SPACE TO DRIFT &nbsp; • &nbsp; SHIFT FOR NITRO</div>
+  </div>
+
+  <div id="garage-screen" class="screen hidden">
+    <div class="brand small">NEON<span>RUSH</span></div>
+    <div class="garage-panel">
+      <div class="eyebrow">YOUR COLLECTION</div>
+      <h2>THE <span>GARAGE</span></h2>
+      <div class="car-showcase">
+        <button id="prev-car" class="arrow">‹</button>
+        <div>
+          <div id="garage-car" class="car-name">PULSE</div>
+          <div id="garage-desc" class="car-desc">Balanced street machine</div>
+        </div>
+        <button id="next-car" class="arrow">›</button>
+      </div>
+      <div id="car-stats" class="stats"></div>
+      <div id="car-price" class="car-price"></div>
+      <div class="garage-buttons">
+        <button id="select-car" class="primary">SELECT CAR</button>
+        <button id="buy-car">BUY CAR</button>
+        <button id="back-menu">BACK</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-box"><small>POSITION</small><strong id="position">1<span>/6</span></strong></div>
+      <div class="hud-box"><small>LAP</small><strong id="lap">1<span>/3</span></strong></div>
+      <div class="hud-box timer-box"><small>RACE TIME</small><strong id="timer">00:00.00</strong></div>
+    </div>
+    <div class="speed-panel">
+      <div class="speed-line"><strong id="speed">000</strong><span>KM/H</span></div>
+      <div class="gear">GEAR <b id="gear">1</b></div>
+      <div class="nitro-label">NITRO</div>
+      <div class="nitro-track"><div id="nitro-fill"></div></div>
+    </div>
+    <div class="race-message" id="race-message">3</div>
+    <div class="hud-bottom"><span id="track-name">NEON CITY</span><span>SPACE: DRIFT &nbsp; SHIFT: NITRO</span></div>
+  </div>
+
+  <div id="pause-screen" class="screen hidden">
+    <div class="pause-panel">
+      <div class="eyebrow">RACE INTERRUPTED</div>
+      <h2>PAUSED<span>.</span></h2>
+      <button id="resume" class="primary">RESUME RACE</button>
+      <button id="restart">RESTART</button>
+      <button id="quit">QUIT TO MENU</button>
+    </div>
+  </div>
+
+  <div id="results-screen" class="screen hidden">
+    <div class="results-panel">
+      <div class="eyebrow">RACE COMPLETE</div>
+      <h2 id="result-title">NICE RUN<span>.</span></h2>
+      <div class="result-place" id="result-place">1ST</div>
+      <div class="result-grid">
+        <div><small>RACE TIME</small><strong id="result-time">00:00.00</strong></div>
+        <div><small>REWARD</small><strong id="result-reward">+1,000 CR</strong></div>
+      </div>
+      <button id="race-again" class="primary">RACE AGAIN</button>
+      <button id="results-menu">MAIN MENU</button>
+    </div>
+  </div>
+
+  <div id="touch-controls" class="hidden">
+    <div class="touch-steer"><button data-key="a">◀</button><button data-key="d">▶</button></div>
+    <div class="touch-drive"><button data-key=" " class="touch-drift">DRIFT</button><button data-key="w" class="touch-gas">GO</button></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="data.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

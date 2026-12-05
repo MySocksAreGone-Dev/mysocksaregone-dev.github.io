@@ -14,8 +14,8 @@
     {
       "id": "sky-hopper-high-score",
       "name": "Sky Hopper",
-      "description": "Run, jump and grab coins across endless floating platforms. Dodge the spikes, and don't fall!",
-      "instructions": "Use the arrow keys or A and D to move. Press Space, W or Up to jump (hold for a higher jump). Press P to pause. On touch screens, use the left side to move and the right side to jump.",
+      "description": "Run, jump and grab coins across endless floating platforms.",
+      "instructions": "Use WASD or arrow keys to move. Press Space to jump.",
       "category": "Platformer",
       "thumbnail": "/assets/images/SkyHopperHighScore.webp",
       "source": "local",
@@ -23,6 +23,19 @@
       "enabled": true,
       "trending": false,
       "popularity": 60
+    },
+    {
+      "id": "neon-rush,
+      "name": "Neon Rush",
+      "description": "NEON RUSH is a futuristic 3D arcade racing game set in a neon-lit world. Race against AI opponents, drift around corners, use nitro boosts and earn credits to unlock new cars. Build your collection and become the ultimate street racing champion!",
+      "instructions": "Use **W** or the **Up Arrow** to accelerate. Use **S** or the **Down Arrow** to brake or reverse. Use **A** or the **Left Arrow** to steer left, and **D** or the **Right Arrow** to steer right. Press **Space** to drift or use the handbrake. Hold **Shift** to activate nitro for a speed boost. Press **Esc** to pause the game.",
+      "category": "Racing",
+      "thumbnail": "/assets/images/neonrush.webp",
+      "source": "local",
+      "gamePath": "/games/Neon-Rush/index.html",
+      "enabled": true,
+      "trending": true,
+      "popularity": 80
     }
   ]
 }

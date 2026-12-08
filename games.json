@@ -1330,19 +1330,6 @@
       "popularity": 75
     },
     {
-      "id": "templerun",
-      "name": "Temple Run",
-      "description": "A quick, easy-to-learn arcade game. Try to beat your best score.",
-      "instructions": "Use the arrow keys or your mouse to play. On a touchscreen, tap or swipe.",
-      "category": "Arcade",
-      "thumbnail": "",
-      "source": "local",
-      "gamePath": "/games/templerun/index.html",
-      "enabled": true,
-      "trending": false,
-      "popularity": 80
-    },
-    {
       "id": "tetris",
       "name": "Tetris",
       "description": "A puzzle game that rewards clever thinking.",

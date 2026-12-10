@@ -26,20 +26,6 @@
       "aspectRatio": "4:3"
     },
     {
-      "id": "chatgpt",
-      "name": "ChatGPT-AI",
-      "description": "ChatGPT! Ask anything",
-      "instructions": "Type in the chatbox",
-      "category": "Other",
-      "thumbnail": "",
-      "source": "local",
-      "gamePath": "/games/ChatGPT-AI/index.html",
-      "enabled": true,
-      "trending": true,
-      "popularity": 99,
-      "aspectRatio": "4:3"
-    },
-    {
       "id": "hextris",
       "name": "Hextris",
       "description": "A fast puzzle game inspired by Tetris. Blocks fall onto a spinning hexagon, and you match colors to clear them.",
